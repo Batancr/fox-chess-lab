@@ -3,6 +3,18 @@
 A dated record of what was added. Dates are when each change was saved in Fox Chess Lab's source repository.
 The site is at https://batancr.github.io/fox-chess-lab/.
 
+## 2026-12-08
+- A cleaner look: a neutral background, white cards, a deeper green used more sparingly, and your device's own
+  interface font (the built-in font is gone, so the page is 70 KB smaller). Dark mode follows the same style.
+- The tabs stay on one row on phones (swipe for more); repertoire sections are a swipeable row on phones too.
+- The opening tree opens at the start of the line instead of an empty middle part.
+- The sign-in details are folded under "What does signing in do?" next to each Sign in button.
+- My games shows what you'll get before any games are loaded, instead of an empty board.
+- Repertoire builder: choose Masters or Lichess games (by rating and speed), how your moves are picked (best results,
+  most popular, rare but strong, balanced), an optional engine check, and compare every option at your moves.
+- Study import: chapters that start from a set-up position are no longer skipped; second choices in side lines and
+  disagreements between an old and an updated study are shown in the merge step, with the newer study preferred.
+
 ## 2026-10-21
 - Install Fox Chess Lab as an app (Install app in the header, or Add to Home Screen on iPhone). It opens without a
   connection: your saved work, the analysis board, the built-in book, and the engine once you've used it.
