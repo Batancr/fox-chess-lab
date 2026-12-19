@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Fox Chess Lab has moved</title>
+<link rel="canonical" href="https://fox-chess.foxchess.workers.dev/">
+<style>
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, sans-serif; background: #EEF0EA; color: #1d2318; }
+  @media (prefers-color-scheme: dark) { body { background: #171a15; color: #e6eadf; } .card { background: #22271f !important; } }
+  main { max-width: 560px; margin: 10vh auto; padding: 0 20px; }
+  .card { background: #fff; border-radius: 14px; padding: 26px 28px; box-shadow: 0 2px 14px rgba(0,0,0,.08); }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  a { color: #46702F; }
+  button { font: inherit; font-weight: 600; background: #46702F; color: #fff; border: 0; border-radius: 9px; padding: 10px 18px; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: default; }
+  .msg { margin-top: 14px; min-height: 1.5em; }
+  .small { font-size: 14px; opacity: .75; }
+</style>
+</head>
+<body>
+<main><div class="card" id="card" hidden>
+  <h1>Fox Chess Lab has moved</h1>
+  <p>The new address is <a id="newLink" href="https://fox-chess.foxchess.workers.dev/">fox-chess.foxchess.workers.dev</a>. Please update your bookmark.</p>
+  <p>Your repertoires, studies and settings are saved in this browser at the old address. Bring them with you in one click:</p>
+  <p><button id="move">Move my work to the new address</button></p>
+  <p class="msg" id="msg" role="status"></p>
+  <p class="small"><a id="skip" href="https://fox-chess.foxchess.workers.dev/">Skip and just open the new address</a>. Your work stays here, and you can come back to move it later.</p>
+</div></main>
+<script>
+/* The old address of Fox Chess Lab (until 18 Dec 2026). Visitors with nothing saved here go straight to the new address.
+   Visitors with saved work can hand it to the new address: it opens in a new tab with #fcl-import, says it's ready, and
+   this page sends everything saved here (localStorage and the fox-docs, fox-games and fox-private databases) to that
+   window only (postMessage with the exact new origin). Nothing is deleted here. */
+(function () {
+  var NEW = "https://fox-chess.foxchess.workers.dev/", NEW_ORIGIN = "https://fox-chess.foxchess.workers.dev";
+  var STORES = { "fox-docs": "docs", "fox-games": "users", "fox-private": "kv" };
+  var rest = location.pathname.replace(/^\/fox-chess-lab\/?/, "").replace(/^index\.html$/, "") + location.search + location.hash;
+  var target = NEW + rest;
+  document.getElementById("newLink").href = document.getElementById("skip").href = target;
+  var $ = function (id) { return document.getElementById(id); };
+  function say(t) { $("msg").textContent = t; }
+
+  function readDb(name, store) {
+    return new Promise(function (res) {
+      var made = false, r;
+      try { r = indexedDB.open(name); } catch (e) { res([]); return; }
+      r.onupgradeneeded = function () { made = true; };           // it didn't exist: nothing to bring
+      r.onerror = r.onblocked = function () { res([]); };
+      r.onsuccess = function () {
+        var db = r.result;
+        if (made || !db.objectStoreNames.contains(store)) { db.close(); if (made) try { indexedDB.deleteDatabase(name); } catch (e) { /* fine */ } res([]); return; }
+        var t = db.transaction(store, "readonly"), st = t.objectStore(store), kr = st.getAllKeys(), vr = st.getAll();
+        t.oncomplete = function () { db.close(); res(kr.result.map(function (k, i) { return [k, vr.result[i]]; })); };
+        t.onerror = t.onabort = function () { db.close(); res([]); };
+      };
+    });
+  }
+  async function gather() {
+    var ls = {};
+    for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k !== "fcl-moved") ls[k] = localStorage.getItem(k); }
+    var idb = {};
+    for (var name in STORES) idb[name] = await readDb(name, STORES[name]);
+    return { type: "fcl-move", ls: ls, idb: idb };
+  }
+  async function hasWork() {
+    try { for (var i = 0; i < localStorage.length; i++) if (/^pcl-/.test(localStorage.key(i) || "")) return true; } catch (e) { /* none */ }
+    return (await readDb("fox-docs", "docs")).length > 0;
+  }
+
+  var win = null, payload = null;
+  addEventListener("message", function (e) {
+    if (e.origin !== NEW_ORIGIN || !win || e.source !== win || !e.data) return;
+    if (e.data.type === "fcl-ready" && payload) { win.postMessage(payload, NEW_ORIGIN); say("Sending your work…"); }
+    if (e.data.type === "fcl-moved") {
+      try { localStorage.setItem("fcl-moved", String(Date.now())); } catch (err) { /* fine */ }
+      say("Done: your work is now at the new address (" + (e.data.n || 0) + " items), in the tab that just opened. You can close this tab.");
+    }
+    if (e.data.type === "fcl-move-failed") { say("That didn't work (" + (e.data.error || "unknown problem") + "). Your work is still here; try again."); $("move").disabled = false; }
+  });
+  $("move").onclick = async function () {
+    $("move").disabled = true; say("Collecting your work…");
+    payload = await gather();
+    win = window.open(NEW + "#fcl-import", "_blank");
+    if (!win) { say("Your browser blocked the new tab. Allow pop-ups for this page, then press the button again."); $("move").disabled = false; return; }
+    say("Waiting for the new address to open…");
+  };
+
+  var moved = false;
+  try { moved = !!localStorage.getItem("fcl-moved"); } catch (e) { /* no storage */ }
+  if (moved) { location.replace(target); return; }
+  hasWork().then(function (yes) { if (yes) $("card").hidden = false; else location.replace(target); }, function () { location.replace(target); });
+})();
+</script>
+</body>
+</html>
