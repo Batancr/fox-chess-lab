@@ -1,10 +1,1 @@
-// Fox Chess Lab moved to https://fox-chess.foxchess.workers.dev/ (18 Dec 2026). This replaces the old app's service
-// worker at the old address: it removes the old app's saved copy and itself, so the moving page loads from the network.
-self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (e) => {
-  e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k.startsWith("fcl-")) await caches.delete(k);
-    await self.registration.unregister();
-    for (const c of await self.clients.matchAll({ type: "window" })) c.navigate(c.url);
-  })());
-});
+"use strict";const VERSION="d48dafc32887",CACHE="fcl-"+VERSION,SCOPE=new URL("./",self.location).pathname,SHELL=["./","manifest.webmanifest","opening-data.json","icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png","chess.js"],LATER=["stockfish-18-lite-single.js","stockfish-18-lite-single.wasm"],CDN=[],KEEP=new Set(SHELL.concat(LATER).map(e=>new URL(e,self.location).href).concat(CDN));self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(async e=>{await e.addAll(SHELL);for(const t of CDN)try{const n=await fetch(t,{mode:"cors"});n.ok&&await e.put(t,n)}catch(e){}}).then(()=>self.skipWaiting()))}),self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(e=>Promise.all(e.filter(e=>e.startsWith("fcl-")&&e!==CACHE).map(e=>caches.delete(e)))).then(()=>self.clients.claim()))}),self.addEventListener("fetch",e=>{const t=e.request;if("GET"!==t.method)return;const n=new URL(t.url);if("navigate"===t.mode&&n.origin===self.location.origin&&n.pathname.startsWith(SCOPE))return void e.respondWith(fetch(t).then(e=>{if(e.ok&&"basic"===e.type){const t=e.clone();caches.open(CACHE).then(e=>e.put("./",t))}return e}).catch(()=>caches.open(CACHE).then(e=>e.match("./")).then(e=>e||Response.error())));const a=n.origin+n.pathname;(KEEP.has(a)||KEEP.has(t.url))&&e.respondWith(caches.open(CACHE).then(async e=>{const n=await e.match(t,{ignoreSearch:!0});if(n)return n;const a=await fetch(t);return a.ok&&e.put(t,a.clone()),a}))});
