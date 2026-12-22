@@ -11,3 +11,5 @@ The site uses the following software, which keeps its own licence:
 - Opening explorer data and sign-in come from **Lichess** (https://lichess.org) through its public API.
 
 - **GoatCounter count.js**, served from this site (`docs/count.js`, a pinned copy of https://gc.zgo.at/count.js). ISC licence: https://opensource.org/licenses/ISC
+
+- **Puzzles** (`docs/puzzles/`): a selection from the Lichess.org open puzzle database (https://database.lichess.org/#puzzles), released under CC0 1.0 (public domain dedication). Built by `tools/build_puzzles.py`.
